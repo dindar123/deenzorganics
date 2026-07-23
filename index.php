@@ -163,20 +163,8 @@ if (empty($featured_products)) {
             <?php foreach ($featured_products as $p): ?>
                 <?php
                     $is_discounted = !empty($p['sale_price']) && $p['sale_price'] < $p['price'];
-                    $discount_percentage = 0;
-                    if ($is_discounted) {
-                        $discount_percentage = round((($p['price'] - $p['sale_price']) / $p['price']) * 100);
-                    }
-                    $img_src = '';
-                    if (!empty($p['main_image'])) {
-                        if (strpos($p['main_image'], 'http://') === 0 || strpos($p['main_image'], 'https://') === 0) {
-                            $img_src = $p['main_image'];
-                        } elseif (strpos($p['main_image'], 'walnut') !== false || strpos(strtolower($p['slug'] ?? ''), 'walnut') !== false) {
-                            $img_src = 'assets/images/walnut_bowl_1784651241527.jpg';
-                        } elseif (strpos($p['main_image'], 'garlic') !== false || strpos(strtolower($p['slug'] ?? ''), 'garlic') !== false) {
-                            $img_src = 'assets/images/garlic_cloves_1784651257559.jpg';
-                        }
-                    }
+                    $discount_percentage = calculate_discount_percentage($p['price'], $p['sale_price'] ?? 0);
+                    $img_src = resolve_product_image($p);
                     $prod_link = !empty($p['slug']) ? '/' . sanitize_html($p['slug']) . '/' : 'product.php?id=' . $p['id'];
                 ?>
                 <div class="bg-white rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden flex flex-col hover:shadow-lg transition-all duration-300 group">
@@ -220,10 +208,10 @@ if (empty($featured_products)) {
                             <div>
                                 <span class="text-xs text-stone-400 block font-mono">Price / Pack</span>
                                 <?php if ($is_discounted): ?>
-                                    <span class="text-xl font-bold text-stone-950 font-display">₹<?php echo number_format($p['sale_price'], 2); ?></span>
-                                    <span class="text-xs text-stone-400 line-through ml-2">₹<?php echo number_format($p['price'], 2); ?></span>
+                                    <span class="text-xl font-bold text-stone-950 font-display"><?php echo format_price($p['sale_price']); ?></span>
+                                    <span class="text-xs text-stone-400 line-through ml-2"><?php echo format_price($p['price']); ?></span>
                                 <?php else: ?>
-                                    <span class="text-xl font-bold text-stone-950 font-display">₹<?php echo number_format($p['price'], 2); ?></span>
+                                    <span class="text-xl font-bold text-stone-950 font-display"><?php echo format_price($p['price']); ?></span>
                                 <?php endif; ?>
                             </div>
                             

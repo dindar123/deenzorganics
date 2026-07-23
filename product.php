@@ -154,7 +154,7 @@ $page_description = $p['short_description'];
 require_once __DIR__ . '/includes/header.php';
 
 $is_discounted = !empty($p['sale_price']) && $p['sale_price'] < $p['price'];
-$discount_percentage = $is_discounted ? round((($p['price'] - $p['sale_price']) / $p['price']) * 100) : 0;
+$discount_percentage = calculate_discount_percentage($p['price'], $p['sale_price'] ?? 0);
 ?>
 
 <!-- Breadcrumbs UI -->
@@ -258,8 +258,8 @@ $discount_percentage = $is_discounted ? round((($p['price'] - $p['sale_price']) 
                 <div>
                     <span class="text-[10px] uppercase text-luxury-400 tracking-widest block font-display">Special Harvest Price</span>
                     <div class="flex items-baseline gap-3 mt-1">
-                        <span class="text-3xl font-bold text-luxury-950" id="prod-price-display">₹<?php echo number_format($p['sale_price'], 2); ?></span>
-                        <span class="text-sm text-luxury-400 line-through" id="prod-mrp-display" <?php echo !$is_discounted ? 'style="display:none;"' : ''; ?>>₹<?php echo number_format($p['price'], 2); ?></span>
+                        <span class="text-3xl font-bold text-luxury-950" id="prod-price-display"><?php echo format_price($p['sale_price']); ?></span>
+                        <span class="text-sm text-luxury-400 line-through" id="prod-mrp-display" <?php echo !$is_discounted ? 'style="display:none;"' : ''; ?>><?php echo format_price($p['price']); ?></span>
                         <span class="text-xs text-red-600 font-bold font-mono" id="prod-savings-display"></span>
                     </div>
                     <span class="text-[10px] text-emerald-600 block mt-1 font-medium">Inclusive of all local GST & Farmer taxes</span>
@@ -690,7 +690,7 @@ $discount_percentage = $is_discounted ? round((($p['price'] - $p['sale_price']) 
 <div class="fixed bottom-0 inset-x-0 bg-white border-t border-luxury-200 p-4 z-40 md:hidden flex items-center justify-between gap-4 shadow-2xl">
     <div>
         <span class="text-[9px] text-luxury-400 uppercase tracking-widest block font-display">Special Price</span>
-        <span class="text-lg font-bold text-luxury-950">₹<?php echo number_format($p['sale_price'], 2); ?></span>
+        <span class="text-lg font-bold text-luxury-950"><?php echo format_price($p['sale_price']); ?></span>
     </div>
     <form action="/checkout.php" method="POST" class="flex-grow">
         <input type="hidden" name="direct_buy" value="1">

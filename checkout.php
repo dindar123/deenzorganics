@@ -24,21 +24,15 @@ if ($is_direct_buy) {
     ];
     
     // Attempt DB fetch to overwrite static placeholders
-    try {
-        if (isset($pdo)) {
-            $stmt = $pdo->prepare("SELECT * FROM products WHERE id = :id AND status = 'published'");
-            $stmt->execute(['id' => $product_id]);
-            $db_prod = $stmt->fetch();
-            if ($db_prod) {
-                $prod_details[$product_id] = [
-                    'name' => $db_prod['name'],
-                    'sku' => $db_prod['sku'],
-                    'price' => floatval($db_prod['sale_price'] ?? $db_prod['price']),
-                    'slug' => $db_prod['slug']
-                ];
-            }
-        }
-    } catch (\Exception $e) {}
+    $db_prod = fetch_published_product($pdo ?? null, $product_id);
+    if ($db_prod) {
+        $prod_details[$product_id] = [
+            'name' => $db_prod['name'],
+            'sku' => $db_prod['sku'],
+            'price' => floatval($db_prod['sale_price'] ?? $db_prod['price']),
+            'slug' => $db_prod['slug']
+        ];
+    }
     
     if (isset($prod_details[$product_id])) {
         $p = $prod_details[$product_id];
@@ -61,34 +55,22 @@ if ($is_direct_buy) {
     $checkout_items = $_SESSION['cart'];
 }
 
-// 2. Compute financial totals
-$subtotal = 0;
-foreach ($checkout_items as $item) {
-    $subtotal += ($item['price'] * $item['quantity']);
-}
-
-// Coupon math
-$discount_val = 0.00;
+// 2. Compute financial totals (shipping: flat ₹50, free over ₹500; 5% GST)
 $coupon_code_applied = $_SESSION['coupon_code'] ?? '';
+$coupon = [];
 if (!empty($coupon_code_applied)) {
-    $c_type = $_SESSION['coupon_type'] ?? 'percentage';
-    $c_val = $_SESSION['coupon_val'] ?? 0;
-    if ($c_type == 'percentage') {
-        $discount_val = ($subtotal * $c_val) / 100;
-    } else {
-        $discount_val = $c_val;
-    }
+    $coupon = [
+        'code' => $coupon_code_applied,
+        'type' => $_SESSION['coupon_type'] ?? 'percentage',
+        'val'  => $_SESSION['coupon_val'] ?? 0,
+    ];
 }
-
-// Shipping: free over ₹500
-$shipping_charge = ($subtotal > 500) ? 0.00 : 50.00;
-
-// Tax: 5% GST
-$tax_val = ($subtotal - $discount_val) * 0.05;
-if ($tax_val < 0) $tax_val = 0;
-
-$grand_total = $subtotal - $discount_val + $shipping_charge + $tax_val;
-if ($grand_total < 0) $grand_total = 0;
+$totals = calculate_order_totals($checkout_items, $coupon);
+$subtotal        = $totals['subtotal'];
+$discount_val    = $totals['discount'];
+$shipping_charge = $totals['shipping'];
+$tax_val         = $totals['tax'];
+$grand_total     = $totals['total'];
 
 // 3. Handle Form Submission & Demo Order Insertion
 $errors = [];
@@ -317,7 +299,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <button type="submit" class="w-full bg-luxury-950 hover:bg-luxury-900 text-white font-display font-semibold text-xs tracking-widest py-4 rounded-md shadow-lg transition-transform hover:scale-[1.01] uppercase flex items-center justify-center gap-2">
-                    <i data-lucide="lock" class="w-4 h-4"></i> Secure Complete Payment (₹<?php echo number_format($grand_total, 2); ?>)
+                    <i data-lucide="lock" class="w-4 h-4"></i> Secure Complete Payment (<?php echo format_price($grand_total); ?>)
                 </button>
             </form>
         </div>
@@ -332,18 +314,7 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="py-3 flex items-center justify-between text-xs gap-4">
                             <div class="flex items-center gap-2">
                                 <span class="text-xl bg-luxury-50 p-1 border border-luxury-100 rounded w-10 h-10 flex items-center justify-center overflow-hidden flex-shrink-0">
-                                    <?php 
-                                        $chk_img = '';
-                                        if (!empty($item['main_image'])) {
-                                            if (strpos($item['main_image'], 'http://') === 0 || strpos($item['main_image'], 'https://') === 0) {
-                                                $chk_img = $item['main_image'];
-                                            } elseif (strpos($item['main_image'], 'walnut') !== false || strpos(strtolower($item['slug'] ?? ''), 'walnut') !== false) {
-                                                $chk_img = 'assets/images/walnut_bowl_1784651241527.jpg';
-                                            } elseif (strpos($item['main_image'], 'garlic') !== false || strpos(strtolower($item['slug'] ?? ''), 'garlic') !== false) {
-                                                $chk_img = 'assets/images/garlic_cloves_1784651257559.jpg';
-                                            }
-                                        }
-                                    ?>
+                                    <?php $chk_img = resolve_product_image($item); ?>
                                     <?php if (!empty($chk_img)): ?>
                                         <img src="<?php echo sanitize_html($chk_img); ?>" class="h-full w-full object-cover rounded" />
                                     <?php else: ?>
@@ -352,10 +323,10 @@ require_once __DIR__ . '/includes/header.php';
                                 </span>
                                 <div>
                                     <h4 class="font-bold text-luxury-950 truncate max-w-[180px]"><?php echo sanitize_html($item['name']); ?></h4>
-                                    <span class="text-[10px] font-mono text-luxury-400">Qty: <?php echo $item['quantity']; ?> x ₹<?php echo number_format($item['price'], 2); ?></span>
+                                    <span class="text-[10px] font-mono text-luxury-400">Qty: <?php echo $item['quantity']; ?> x <?php echo format_price($item['price']); ?></span>
                                 </div>
                             </div>
-                            <span class="font-mono font-bold text-luxury-950">₹<?php echo number_format($item['price'] * $item['quantity'], 2); ?></span>
+                            <span class="font-mono font-bold text-luxury-950"><?php echo format_price($item['price'] * $item['quantity']); ?></span>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -364,31 +335,31 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="pt-4 border-t border-luxury-100 space-y-3 text-xs text-luxury-600">
                     <div class="flex items-center justify-between">
                         <span>Subtotal</span>
-                        <span class="font-mono font-bold text-luxury-950">₹<?php echo number_format($subtotal, 2); ?></span>
+                        <span class="font-mono font-bold text-luxury-950"><?php echo format_price($subtotal); ?></span>
                     </div>
 
                     <?php if ($discount_val > 0): ?>
                         <div class="flex items-center justify-between text-red-600">
                             <span>Coupon Deduction</span>
-                            <span class="font-mono font-bold">-₹<?php echo number_format($discount_val, 2); ?></span>
+                            <span class="font-mono font-bold">-<?php echo format_price($discount_val); ?></span>
                         </div>
                     <?php endif; ?>
 
                     <div class="flex items-center justify-between">
                         <span>Shipping Cargo Fee</span>
                         <span class="font-mono font-bold text-luxury-950">
-                            <?php echo $shipping_charge == 0 ? '<span class="text-emerald-600">FREE</span>' : '₹' . number_format($shipping_charge, 2); ?>
+                            <?php echo $shipping_charge == 0 ? '<span class="text-emerald-600">FREE</span>' : format_price($shipping_charge); ?>
                         </span>
                     </div>
 
                     <div class="flex items-center justify-between">
                         <span>Local 5% GST</span>
-                        <span class="font-mono font-bold text-luxury-950">₹<?php echo number_format($tax_val, 2); ?></span>
+                        <span class="font-mono font-bold text-luxury-950"><?php echo format_price($tax_val); ?></span>
                     </div>
 
                     <div class="border-t border-luxury-100 pt-4 flex items-center justify-between text-base font-display font-bold text-luxury-950">
                         <span>Total Due</span>
-                        <span class="font-mono text-lg text-luxury-900">₹<?php echo number_format($grand_total, 2); ?></span>
+                        <span class="font-mono text-lg text-luxury-900"><?php echo format_price($grand_total); ?></span>
                     </div>
                 </div>
             </div>

@@ -188,26 +188,12 @@ if (!$database_active) {
                     <?php foreach ($filtered_products as $p): ?>
                         <?php
                             $is_discounted = !empty($p['sale_price']) && $p['sale_price'] < $p['price'];
-                            $discount_percentage = 0;
-                            if ($is_discounted) {
-                                $discount_percentage = round((($p['price'] - $p['sale_price']) / $p['price']) * 100);
-                            }
+                            $discount_percentage = calculate_discount_percentage($p['price'], $p['sale_price'] ?? 0);
                         ?>
                         <div class="bg-white rounded-xl shadow-sm border border-luxury-200/50 overflow-hidden flex flex-col hover:shadow-md transition-shadow group">
                             <!-- Image container -->
                             <div class="relative h-60 bg-luxury-50/50 flex items-center justify-center border-b border-luxury-100 overflow-hidden">
-                                <?php 
-                                    $img_src = '';
-                                    if (!empty($p['main_image'])) {
-                                        if (strpos($p['main_image'], 'http://') === 0 || strpos($p['main_image'], 'https://') === 0) {
-                                            $img_src = $p['main_image'];
-                                        } elseif (strpos($p['main_image'], 'walnut') !== false || strpos(strtolower($p['slug']), 'walnut') !== false) {
-                                            $img_src = 'assets/images/walnut_bowl_1784651241527.jpg';
-                                        } elseif (strpos($p['main_image'], 'garlic') !== false || strpos(strtolower($p['slug']), 'garlic') !== false) {
-                                            $img_src = 'assets/images/garlic_cloves_1784651257559.jpg';
-                                        }
-                                    }
-                                ?>
+                                <?php $img_src = resolve_product_image($p); ?>
                                 <?php if (!empty($img_src)): ?>
                                     <img src="<?php echo sanitize_html($img_src); ?>" class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-500" />
                                 <?php else: ?>
@@ -241,10 +227,10 @@ if (!$database_active) {
                                 <div class="flex items-center justify-between pt-6 mt-4 border-t border-luxury-100">
                                     <div>
                                         <?php if ($is_discounted): ?>
-                                            <span class="text-base font-bold text-luxury-950">₹<?php echo number_format($p['sale_price'], 2); ?></span>
-                                            <span class="text-xs text-luxury-400 line-through ml-2">₹<?php echo number_format($p['price'], 2); ?></span>
+                                            <span class="text-base font-bold text-luxury-950"><?php echo format_price($p['sale_price']); ?></span>
+                                            <span class="text-xs text-luxury-400 line-through ml-2"><?php echo format_price($p['price']); ?></span>
                                         <?php else: ?>
-                                            <span class="text-base font-bold text-luxury-950">₹<?php echo number_format($p['price'], 2); ?></span>
+                                            <span class="text-base font-bold text-luxury-950"><?php echo format_price($p['price']); ?></span>
                                         <?php endif; ?>
                                     </div>
                                     

@@ -78,4 +78,7 @@ function verify_csrf_token($token) {
 function sanitize_html($data) {
     return htmlspecialchars($data ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+// Shared helper utilities (pricing, product image resolution, product lookups)
+require_once __DIR__ . '/helpers.php';
 ?>
