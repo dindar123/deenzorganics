@@ -1,0 +1,16 @@
+{
+    "name": "deenz/deenzorganics",
+    "description": "Deenz Organics e-commerce site",
+    "type": "project",
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}
