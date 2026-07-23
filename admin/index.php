@@ -50,8 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['login'])) {
     $username = trim($_POST['username'] ?? '');
     $password = trim($_POST['password'] ?? '');
     
-    // Fixed Secure Admin Credentials
-    if ($username === 'admin' && $password === 'admin123') {
+    // Credentials verified against env-provided ADMIN_USERNAME / ADMIN_PASSWORD_HASH
+    if (ADMIN_PASSWORD_HASH === '') {
+        $message = "Admin login is not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD_HASH in the environment.";
+        $message_type = "error";
+    } elseif (verify_admin_credentials($username, $password)) {
         session_regenerate_id(true); // Prevent session fixation attacks
         $_SESSION['admin_logged_in'] = true;
         $is_authenticated = true;
@@ -558,7 +561,7 @@ if (empty($orders_list)) {
 
                 <div class="space-y-1.5">
                     <label class="font-semibold text-slate-500 uppercase tracking-wider block">Password</label>
-                    <input type="password" name="password" required placeholder="admin123" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-3 px-4 focus:outline-none focus:ring-1 focus:ring-slate-400 text-slate-900 font-mono">
+                    <input type="password" name="password" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 rounded-lg py-3 px-4 focus:outline-none focus:ring-1 focus:ring-slate-400 text-slate-900 font-mono">
                 </div>
 
                 <button type="submit" name="login" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-display font-semibold py-3.5 rounded-lg shadow transition-all hover:scale-[1.01]">
@@ -567,7 +570,7 @@ if (empty($orders_list)) {
             </form>
             
             <div class="text-center text-[10px] text-slate-400 border-t border-slate-100 pt-4">
-                <span>Default Credentials: <strong class="font-mono text-slate-600">admin</strong> / <strong class="font-mono text-slate-600">admin123</strong></span>
+                <span>Authorized personnel only. Credentials are configured server-side.</span>
             </div>
         </div>
     </div>
