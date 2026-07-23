@@ -101,7 +101,8 @@ if ($is_authenticated) {
                 $added_live = true;
             }
         } catch (\Exception $e) {
-            // Live DB fails or isn't active
+            // Fall back to session cache below, but record the failure so it is not silently swallowed.
+            log_error("admin add product failed for '$p_name'", $e);
         }
         
         if (!$added_live) {
@@ -146,7 +147,8 @@ if ($is_authenticated) {
                 $updated_live = true;
             }
         } catch (\Exception $e) {
-            // Live DB fails
+            // Fall back to session cache below, but record the failure so it is not silently swallowed.
+            log_error("admin update product failed for id $p_id", $e);
         }
         
         if (!$updated_live) {
@@ -177,7 +179,8 @@ if ($is_authenticated) {
                 $deleted_live = true;
             }
         } catch (\Exception $e) {
-            // Fail
+            // Fall back to session cache below, but record the failure so it is not silently swallowed.
+            log_error("admin delete product failed for id $delete_id", $e);
         }
         
         if (!$deleted_live) {
@@ -206,6 +209,7 @@ if ($is_authenticated) {
                 $message_type = "success";
             }
         } catch (\Exception $e) {
+            log_error("admin save settings failed", $e);
             $message = "Global configuration successfully stored in session.";
             $message_type = "success";
         }
@@ -234,7 +238,8 @@ if ($is_authenticated) {
                     $message_type = "error";
                 }
             } catch (\Exception $e) {
-                // If native multi-query fails, run sequential queries split by semicolon
+                // Native multi-query failed; log it and fall back to sequential execution.
+                log_error("admin seed database (multi-query) failed", $e);
                 try {
                     $sql_content = file_get_contents($sql_file);
                     // Strip SQL comments
@@ -251,6 +256,7 @@ if ($is_authenticated) {
                     $message = "Database seeded successfully! Sequentially executed $executed_count queries.";
                     $message_type = "success";
                 } catch (\Exception $ex) {
+                    log_error("admin seed database (sequential) failed", $ex);
                     $message = "Database initialization failed: " . $ex->getMessage();
                     $message_type = "error";
                 }
@@ -319,7 +325,9 @@ if ($is_authenticated) {
                 $message_type = "success";
                 $done_live = true;
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+            log_error("admin approve review failed for id $app_id", $e);
+        }
         
         foreach ($_SESSION['simulated_reviews'] as &$rev) {
             if (intval($rev['id']) === $app_id) {
@@ -344,7 +352,9 @@ if ($is_authenticated) {
                 $message_type = "success";
                 $done_live = true;
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+            log_error("admin reject review failed for id $rej_id", $e);
+        }
         
         foreach ($_SESSION['simulated_reviews'] as &$rev) {
             if (intval($rev['id']) === $rej_id) {
@@ -369,7 +379,9 @@ if ($is_authenticated) {
                 $message_type = "success";
                 $done_live = true;
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+            log_error("admin delete review failed for id $del_id", $e);
+        }
         
         foreach ($_SESSION['simulated_reviews'] as $idx => $rev) {
             if (intval($rev['id']) === $del_id) {
@@ -392,7 +404,9 @@ try {
         $stmt_r = $pdo->query("SELECT r.*, p.name AS product_name, r.customer_name AS author, 'user@example.com' AS email FROM reviews r JOIN products p ON r.product_id = p.id ORDER BY r.id DESC");
         $reviews_list = $stmt_r->fetchAll();
     }
-} catch (\Exception $e) {}
+} catch (\Exception $e) {
+    log_error("admin reviews list query failed", $e);
+}
 
 if (empty($reviews_list)) {
     if (!isset($_SESSION['simulated_reviews'])) {
@@ -409,7 +423,7 @@ try {
         $products_list = $stmt_p->fetchAll();
     }
 } catch (\Exception $e) {
-    // Fail
+    log_error("admin products list query failed", $e);
 }
 
 if (empty($products_list)) {
@@ -444,7 +458,9 @@ try {
         $db_ord = $stmt_ord->fetchColumn();
         if ($db_ord) $total_orders = intval($db_ord);
     }
-} catch (\Exception $e) {}
+} catch (\Exception $e) {
+    log_error("admin dashboard stats query failed", $e);
+}
 
 // Retrieve simulated/live inquiries
 $messages_list = [
@@ -458,7 +474,9 @@ try {
         $db_msg = $stmt_msg->fetchAll();
         if (!empty($db_msg)) $messages_list = $db_msg;
     }
-} catch (\Exception $e) {}
+} catch (\Exception $e) {
+    log_error("admin contact messages query failed", $e);
+}
 
 // Retrieve simulated/live orders
 $orders_list = [];
@@ -472,7 +490,9 @@ try {
             $ord['items'] = $stmt_items->fetchAll();
         }
     }
-} catch (\Exception $e) {}
+} catch (\Exception $e) {
+    log_error("admin orders list query failed", $e);
+}
 
 if (empty($orders_list)) {
     if (!isset($_SESSION['simulated_orders'])) {
@@ -730,7 +750,8 @@ if (empty($orders_list)) {
                                     $db_empty = false;
                                 }
                             } catch (\Exception $e) {
-                                // Tables might not exist
+                                // Tables might not exist yet; treat as empty but record the failure.
+                                log_error("admin product count check failed", $e);
                             }
                         }
                     ?>

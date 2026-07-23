@@ -21,7 +21,8 @@ try {
         }
     }
 } catch (\Exception $e) {
-    // Database connection details are local placeholders; fallback to mock data is safe and robust
+    // Fall back to mock data below, but record the failure so it is not silently swallowed.
+    log_error("index.php featured products query failed", $e);
 }
 
 // Fallback to high-quality mock data if database is not active yet (for instant file preview safety)

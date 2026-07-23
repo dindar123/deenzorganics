@@ -34,7 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $msg_inserted = true;
                 }
             } catch (\Exception $e) {
-                // Database fallback
+                // Fall back to the acknowledgement below, but record the failure so it is not silently swallowed.
+                log_error("contact.php message insert failed for '$email'", $e);
             }
             
             $success_msg = "Thank you, " . sanitize_html($name) . "! Your message has been sent. Our founders, Deen Mohd & Raashid Din, and our support team will respond within 12 hours.";

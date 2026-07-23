@@ -49,7 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
                 ];
             }
         }
-    } catch (\Exception $e) {}
+    } catch (\Exception $e) {
+        log_error("cart.php product lookup failed for id $product_id", $e);
+    }
 
     // Fallback/enrich from session products if available
     if (isset($_SESSION['simulated_products'][$product_id])) {

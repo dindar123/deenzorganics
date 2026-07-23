@@ -85,7 +85,8 @@ try {
         }
     }
 } catch (\Exception $e) {
-    // Fail-safe fallback to high-quality mock filter simulation for local preview robustness
+    // Fall back to mock filter simulation, but record the failure so it is not silently swallowed.
+    log_error("shop.php product filter query failed", $e);
 }
 
 if (!$database_active) {

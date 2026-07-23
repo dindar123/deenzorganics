@@ -58,6 +58,23 @@ try {
 }
 
 /**
+ * Centralized error logger.
+ *
+ * Records the failure (with contextual label) to the PHP error log so that
+ * problems are never silently swallowed, even when the calling code
+ * intentionally falls back to mock/simulated data for preview robustness.
+ */
+function log_error($context, \Throwable $e) {
+    error_log(sprintf(
+        "[deenzorganics] %s: %s in %s:%d",
+        $context,
+        $e->getMessage(),
+        $e->getFile(),
+        $e->getLine()
+    ));
+}
+
+/**
  * CSRF Token helper for protection against Cross-Site Request Forgery.
  */
 if (session_status() == PHP_SESSION_NONE) {
