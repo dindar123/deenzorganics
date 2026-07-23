@@ -22,7 +22,9 @@ if (!empty($searched_number)) {
                 if ($current_step_index === false) $current_step_index = 1; // Default fallback
             }
         }
-    } catch (\Exception $e) {}
+    } catch (\Exception $e) {
+        log_error("track.php order lookup failed for '$searched_number'", $e);
+    }
     
     // Static simulation fallback for demo testing robustness
     if (empty($order_found)) {

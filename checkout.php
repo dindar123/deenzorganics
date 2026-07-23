@@ -38,7 +38,9 @@ if ($is_direct_buy) {
                 ];
             }
         }
-    } catch (\Exception $e) {}
+    } catch (\Exception $e) {
+        log_error("checkout.php product lookup failed for id $product_id", $e);
+    }
     
     if (isset($prod_details[$product_id])) {
         $p = $prod_details[$product_id];
@@ -176,7 +178,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['place_order'])) {
             if (isset($pdo) && $pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            // If DB isn't running on the server, we will still simulate a successful transaction for perfect preview testing!
+            // If DB isn't running on the server, we still simulate a successful transaction for preview testing,
+            // but record the failure so a real persistence error is never silently swallowed.
+            log_error("checkout.php order persistence failed for order $order_number", $e);
         }
         
         $razorpay_payment_id = $_POST['razorpay_payment_id'] ?? '';

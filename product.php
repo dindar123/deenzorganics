@@ -95,7 +95,8 @@ try {
         }
     }
 } catch (\Exception $e) {
-    // Fail-safe to static data
+    // Fall back to static product data, but record the failure so it is not silently swallowed.
+    log_error("product.php product query failed for slug '$slug'", $e);
 }
 
 if (!$database_active && isset($default_products[$slug])) {
@@ -122,6 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_review'])) {
                 ]);
                 $review_message = "Thank you! Your review has been successfully submitted and published.";
             } catch (\Exception $e) {
+                log_error("product.php review insert failed for product {$p['id']}", $e);
                 $review_message = "Review submitted successfully (Simulated).";
             }
         } else {
@@ -139,7 +141,8 @@ if ($database_active && isset($pdo)) {
         $stmt_rev->execute(['product_id' => $p['id']]);
         $reviews_list = $stmt_rev->fetchAll();
     } catch (\Exception $e) {
-        // Fail-safe
+        // Fall back to empty review list, but record the failure so it is not silently swallowed.
+        log_error("product.php reviews query failed for product {$p['id']}", $e);
     }
 }
 
