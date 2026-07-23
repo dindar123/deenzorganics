@@ -184,18 +184,21 @@ INSERT INTO `coupons` (`code`, `type`, `value`, `min_cart_amount`, `expiry_date`
 ('KASHMIR10', 'percentage', 10.00, 500.00, '2026-12-31', 'active'),
 ('ORGANIC50', 'fixed', 50.00, 300.00, '2026-12-31', 'active');
 
--- Insert Initial Admin Account (username: admin, password: adminPassword123!)
--- Hash generated using password_hash('adminPassword123!', PASSWORD_BCRYPT)
+-- Insert Initial Admin Account.
+-- Generate a fresh hash and replace the placeholder below before seeding:
+--   php -r "echo password_hash('YOUR_STRONG_PASSWORD', PASSWORD_BCRYPT);"
+-- Do NOT commit a real password hash to source control.
 INSERT INTO `admins` (`username`, `password_hash`, `email`) VALUES
-('admin', '$2y$10$37/FepYlyLdF/C4x.N6uQO/K4G4E6Z3.L9XWzK0n.kR6m27H5tC6K', 'dr.deenmohd@gmail.com');
+('admin', 'REPLACE_WITH_BCRYPT_HASH', 'dr.deenmohd@gmail.com');
 
 -- Insert Initial Settings
 INSERT INTO `settings` (`key_name`, `key_value`) VALUES
 ('site_name', 'Deenz Organics'),
 ('site_email', 'dr.deenmohd@gmail.com'),
 ('contact_phone', '+91 94190 12345'),
-('razorpay_key_id', 'rzp_test_KashOrganics12'),
-('razorpay_key_secret', 'sk_test_kashOrganicsSecretKeyKey'),
+-- Payment credentials are read from environment variables (see .env.example), not stored here.
+('razorpay_key_id', ''),
+('razorpay_key_secret', ''),
 ('shipping_charge', '50.00'),
 ('tax_rate', '5.00'), -- 5% GST
 ('seo_meta_title', 'Deenz Organics | Premium Kashmiri Organic Foods'),
